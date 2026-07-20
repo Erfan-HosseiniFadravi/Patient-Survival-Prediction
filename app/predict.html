@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Patient Survival Prediction - Input Form</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 950px;
+            width: 100%;
+            background-color: #ffffff;
+            border-radius: 28px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            padding: 32px 40px;
+            transition: all 0.2s ease;
+        }
+
+        .header-wrapper {
+            text-align: center;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid transparent;
+            background: linear-gradient(135deg, #7e8abf 0%, #834abc 100%);
+            border-radius: 20px;
+            padding: 30px 20px 25px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header-wrapper::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%);
+            animation: shimmer 8s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            0%, 100% { transform: translate(-10%, -10%); }
+            50% { transform: translate(10%, 10%); }
+        }
+
+        h1 {
+            font-size: 34px;
+            font-weight: 800;
+            color: #ffffff;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            letter-spacing: 1px;
+            position: relative;
+            z-index: 1;
+            margin: 0;
+        }
+
+        .header-subtitle {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 15px;
+            font-weight: 400;
+            margin-top: 8px;
+            letter-spacing: 2px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header-subtitle span {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 4px 16px;
+            border-radius: 30px;
+            backdrop-filter: blur(4px);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            gap: 22px 30px;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .field-group label {
+            font-weight: 700;
+            font-size: 15px;
+            color: #0f172a;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .field-group label .label-text {
+            font-size: 15px;
+        }
+
+        .field-group label .badge {
+            background-color: #dbeafe;
+            color: #1e40af;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 10px;
+            border-radius: 30px;
+            letter-spacing: 0.3px;
+            display: inline-block;
+            margin-top: 2px;
+            width: fit-content;
+        }
+
+        .field-group label .badge.required {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .field-group input,
+        .field-group select {
+            padding: 10px 14px;
+            border: 1.5px solid #d1d5db;
+            border-radius: 14px;
+            font-size: 15px;
+            background-color: #f9fafb;
+            transition: all 0.3s ease;
+            outline: none;
+            width: 100%;
+            margin-top: 4px;
+        }
+
+        .field-group input:hover,
+        .field-group select:hover {
+            border-color: #3b82f6;
+            background-color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 4px 12px rgba(0, 0, 0, 0.05);
+            transform: translateY(-1px);
+        }
+
+        .field-group input:focus,
+        .field-group select:focus {
+            border-color: #3b82f6;
+            background-color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+        }
+
+        .field-group input.error {
+            border-color: #dc2626;
+            background-color: #fef2f2;
+        }
+
+        .field-group .error-message {
+            color: #dc2626;
+            font-size: 12px;
+            font-weight: 500;
+            min-height: 18px;
+            margin-top: 2px;
+        }
+
+        .field-group .hint {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .field-group .hint .tag {
+            background: #f1f5f9;
+            padding: 0 10px;
+            border-radius: 20px;
+            font-family: monospace;
+            font-size: 11px;
+            color: #334155;
+        }
+
+        .field-group .hint .range {
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .field-group .hint .separator {
+            color: #94a3b8;
+        }
+
+        .double-col {
+            grid-column: span 2;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 2px dashed #d1d5db;
+        }
+
+        .btn {
+            padding: 12px 36px;
+            border: none;
+            border-radius: 60px;
+            font-weight: 700;
+            font-size: 16px;
+            background-color: #e2e8f0;
+            color: #1e293b;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 8px 16px -6px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: scale(1.02);
+            box-shadow: 0 12px 24px -6px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            background: #94a3b8;
+            box-shadow: none;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #94a3b8;
+        }
+
+        .btn-outline:hover {
+            background: #f1f5f9;
+        }
+
+        #resultBox {
+            margin-top: 24px;
+            padding: 18px 24px;
+            border-radius: 20px;
+            background: #f8fafc;
+            border: 1px solid #d1d5db;
+            font-size: 17px;
+            font-weight: 500;
+            display: none;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        #resultBox.show {
+            display: flex;
+        }
+
+        #resultBox .label {
+            color: #334155;
+            font-weight: 400;
+        }
+
+        #resultBox .value {
+            background: #1e293b;
+            color: white;
+            padding: 6px 20px;
+            border-radius: 40px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+
+        .value.high-risk {
+            background: #b91c1c;
+        }
+        .value.low-risk {
+            background: #15803d;
+        }
+        .value.survive {
+            background: #15803d;
+        }
+        .value.die {
+            background: #b91c1c;
+        }
+
+        .loader {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #e2e8f0;
+            border-radius: 50%;
+            border-top-color: #667eea;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .api-status {
+            margin-top: 12px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .api-status.show {
+            display: block;
+        }
+
+        .api-status.success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+
+        .api-status.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        .api-status.info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+        }
+
+        @media (max-width: 700px) {
+            .container {
+                padding: 20px 16px;
+            }
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            .double-col {
+                grid-column: span 1;
+            }
+            .actions {
+                flex-direction: column;
+                gap: 14px;
+                align-items: stretch;
+            }
+            .btn {
+                justify-content: center;
+            }
+            .header-wrapper {
+                padding: 20px 15px 18px;
+            }
+            h1 {
+                font-size: 26px;
+            }
+            .header-subtitle {
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-wrapper">
+            <h1>Patient Survival Prediction</h1>
+            <div class="header-subtitle">
+                <span>AI-Powered Clinical Decision Support</span>
+            </div>
+        </div>
+
+        <form id="patientForm" class="form-grid" novalidate>
+            <!-- 1. Age (Required) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">1. Age (years) <span style="color:#dc2626;">*</span></span>
+                    <span class="badge required">Required</span>
+                </label>
+                <input type="number" id="age" step="1" placeholder="e.g. 65" required />
+                <div class="hint">
+                    <span class="tag">age</span>
+                    <span class="separator">|</span>
+                    <span class="range">Range: 0 - 120</span>
+                </div>
+                <div class="error-message" id="ageError"></div>
+            </div>
+
+            <!-- 2. SOFA (Optional) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">2. SOFA Score</span>
+                    <span class="badge">Optional</span>
+                </label>
+                <input type="number" id="sofa_points" step="1" placeholder="0 to 24" />
+                <div class="hint">
+                    <span class="tag">sofa_points</span>
+                    <span class="separator">|</span>
+                    <span class="range">Range: 0 - 24</span>
+                </div>
+                <div class="error-message" id="sofaError"></div>
+            </div>
+
+            <!-- 3. Severe Sepsis (Optional) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">3. Severe Sepsis</span>
+                    <span class="badge">Optional</span>
+                </label>
+                <select id="severe_sepsis">
+                    <option value="">Select...</option>
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                </select>
+                <div class="hint">
+                    <span class="tag">severe_sepsis</span>
+                </div>
+                <div class="error-message" id="sepsisError"></div>
+            </div>
+
+            <!-- 4. Temperature in ED (Optional) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">4. Temperature in ED (°C)</span>
+                    <span class="badge">Optional</span>
+                </label>
+                <input type="number" id="temp_ed" step="0.1" placeholder="e.g. 37.2" />
+                <div class="hint">
+                    <span class="tag">temp_ed</span>
+                    <span class="separator">|</span>
+                    <span class="range">Range: 32 - 43</span>
+                </div>
+                <div class="error-message" id="tempEdError"></div>
+            </div>
+
+            <!-- 5. Venous Lactate (Optional) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">5. Venous Lactate (mmol/L)</span>
+                    <span class="badge">Optional</span>
+                </label>
+                <input type="number" id="lactate_arrival" step="0.1" placeholder="e.g. 2.3" />
+                <div class="hint">
+                    <span class="tag">lactate_arrival</span>
+                    <span class="separator">|</span>
+                    <span class="range">Range: 0 - 20</span>
+                </div>
+                <div class="error-message" id="lactateError"></div>
+            </div>
+
+            <!-- 6. Temperature in Ambulance (Optional) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">6. Temperature in Ambulance (°C)</span>
+                    <span class="badge">Optional</span>
+                </label>
+                <input type="number" id="temp_ambulance" step="0.1" placeholder="e.g. 36.8" />
+                <div class="hint">
+                    <span class="tag">temp_ambulance</span>
+                    <span class="separator">|</span>
+                    <span class="range">Range: 32 - 43</span>
+                </div>
+                <div class="error-message" id="tempAmbError"></div>
+            </div>
+
+            <!-- 7. Disease Onset (Optional) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">7. Disease Onset Time</span>
+                    <span class="badge">Optional</span>
+                </label>
+                <input type="datetime-local" id="disease_onset" />
+                <div class="hint">
+                    <span class="tag">disease_onset</span>
+                </div>
+                <div class="error-message" id="onsetError"></div>
+            </div>
+
+            <!-- 8. Hospital Arrival (Optional) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">8. Hospital Arrival Time</span>
+                    <span class="badge">Optional</span>
+                </label>
+                <input type="datetime-local" id="arrival_time" />
+                <div class="hint">
+                    <span class="tag">arrival_time</span>
+                </div>
+                <div class="error-message" id="arrivalError"></div>
+            </div>
+
+            <!-- 9. Systolic BP Deviation (Optional) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">9. Systolic BP (First 48h) mmHg</span>
+                    <span class="badge">Optional</span>
+                </label>
+                <input type="number" id="sbp_ward_48h" step="1" placeholder="e.g. 90" />
+                <div class="hint">
+                    <span class="tag">sbp_ward_48h</span>
+                    <span class="separator">|</span>
+                    <span class="range">Range: 40 - 250</span>
+                </div>
+                <div class="error-message" id="sbpError"></div>
+            </div>
+
+            <!-- 10. CRP (Optional) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">10. CRP (mg/L)</span>
+                    <span class="badge">Optional</span>
+                </label>
+                <input type="number" id="crp_arrival" step="0.1" placeholder="e.g. 45" />
+                <div class="hint">
+                    <span class="tag">crp_arrival</span>
+                    <span class="separator">|</span>
+                    <span class="range">Range: 0 - 500</span>
+                </div>
+                <div class="error-message" id="crpError"></div>
+            </div>
+
+            <!-- 11. INR (Optional) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">11. INR</span>
+                    <span class="badge">Optional</span>
+                </label>
+                <input type="number" id="inr_arrival" step="0.01" placeholder="e.g. 1.2" />
+                <div class="hint">
+                    <span class="tag">inr_arrival</span>
+                    <span class="separator">|</span>
+                    <span class="range">Range: 0.5 - 10</span>
+                </div>
+                <div class="error-message" id="inrError"></div>
+            </div>
+
+            <!-- 12. WBC Deviation (Optional) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">12. WBC (×10⁹/L) First 72h</span>
+                    <span class="badge">Optional</span>
+                </label>
+                <input type="number" id="wbc_72h" step="0.1" placeholder="e.g. 12.5" />
+                <div class="hint">
+                    <span class="tag">wbc_72h</span>
+                    <span class="separator">|</span>
+                    <span class="range">Range: 0 - 50</span>
+                </div>
+                <div class="error-message" id="wbcError"></div>
+            </div>
+
+            <!-- 13. Base Excess (Optional) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">13. Base Excess (mmol/L)</span>
+                    <span class="badge">Optional</span>
+                </label>
+                <input type="number" id="base_excess_arrival" step="0.1" placeholder="e.g. -2" />
+                <div class="hint">
+                    <span class="tag">base_excess_arrival</span>
+                    <span class="separator">|</span>
+                    <span class="range">Range: -30 - 20</span>
+                </div>
+                <div class="error-message" id="baseError"></div>
+            </div>
+
+            <!-- 14. Hemoglobin (Optional) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">14. Hemoglobin (g/dL)</span>
+                    <span class="badge">Optional</span>
+                </label>
+                <input type="number" id="hb_arrival" step="0.1" placeholder="e.g. 12.5" />
+                <div class="hint">
+                    <span class="tag">hb_arrival</span>
+                    <span class="separator">|</span>
+                    <span class="range">Range: 3 - 25</span>
+                </div>
+                <div class="error-message" id="hbError"></div>
+            </div>
+
+            <!-- 15. Hospital Days (Optional) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">15. Hospital Days</span>
+                    <span class="badge">Optional</span>
+                </label>
+                <input type="number" id="days_in_hospital" step="1" placeholder="e.g. 3" />
+                <div class="hint">
+                    <span class="tag">days_in_hospital</span>
+                    <span class="separator">|</span>
+                    <span class="range">Range: 0 - 365</span>
+                </div>
+                <div class="error-message" id="daysError"></div>
+            </div>
+
+            <!-- 16. Weight (Optional) -->
+            <div class="field-group">
+                <label>
+                    <span class="label-text">16. Weight (kg)</span>
+                    <span class="badge">Optional</span>
+                </label>
+                <input type="number" id="bw_kg" step="1" placeholder="e.g. 70" />
+                <div class="hint">
+                    <span class="tag">bw_kg</span>
+                    <span class="separator">|</span>
+                    <span class="range">Range: 20 - 300</span>
+                </div>
+                <div class="error-message" id="weightError"></div>
+            </div>
+        </form>
+
+        <div class="actions">
+            <div>
+                <button type="button" class="btn btn-outline" id="resetBtn">Clear All</button>
+            </div>
+            <div>
+                <button type="button" class="btn btn-primary" id="submitBtn" disabled>Submit & Predict</button>
+            </div>
+        </div>
+
+        <div id="apiStatus" class="api-status"></div>
+
+        <div id="resultBox">
+            <span class="label">🧠 Prediction Result:</span>
+            <span id="resultText" class="value">—</span>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ----------------------------------------------
+            //  API Configuration
+            // ----------------------------------------------
+            const API_URL = 'http://127.0.0.1:8000/predict';
+
+            // ----------------------------------------------
+            //  Field Validators
+            // ----------------------------------------------
+            const validators = {
+                age: {
+                    validate: (val) => val !== '' && !isNaN(val) && parseFloat(val) >= 0 && parseFloat(val) <= 120,
+                    message: 'Age must be between 0 and 120.'
+                },
+                sofa_points: {
+                    validate: (val) => val === '' || (!isNaN(val) && parseFloat(val) >= 0 && parseFloat(val) <= 24),
+                    message: 'SOFA score must be between 0 and 24.'
+                },
+                severe_sepsis: {
+                    validate: (val) => val === '' || val === 'No' || val === 'Yes',
+                    message: 'Please select a valid option.'
+                },
+                temp_ed: {
+                    validate: (val) => val === '' || (!isNaN(val) && parseFloat(val) >= 32 && parseFloat(val) <= 43),
+                    message: 'Temperature must be between 32°C and 43°C.'
+                },
+                lactate_arrival: {
+                    validate: (val) => val === '' || (!isNaN(val) && parseFloat(val) >= 0 && parseFloat(val) <= 20),
+                    message: 'Lactate must be between 0 and 20 mmol/L.'
+                },
+                temp_ambulance: {
+                    validate: (val) => val === '' || (!isNaN(val) && parseFloat(val) >= 32 && parseFloat(val) <= 43),
+                    message: 'Temperature must be between 32°C and 43°C.'
+                },
+                sbp_ward_48h: {
+                    validate: (val) => val === '' || (!isNaN(val) && parseFloat(val) >= 40 && parseFloat(val) <= 250),
+                    message: 'Systolic BP must be between 40 and 250 mmHg.'
+                },
+                crp_arrival: {
+                    validate: (val) => val === '' || (!isNaN(val) && parseFloat(val) >= 0 && parseFloat(val) <= 500),
+                    message: 'CRP must be between 0 and 500 mg/L.'
+                },
+                inr_arrival: {
+                    validate: (val) => val === '' || (!isNaN(val) && parseFloat(val) >= 0.5 && parseFloat(val) <= 10),
+                    message: 'INR must be between 0.5 and 10.'
+                },
+                wbc_72h: {
+                    validate: (val) => val === '' || (!isNaN(val) && parseFloat(val) >= 0 && parseFloat(val) <= 50),
+                    message: 'WBC must be between 0 and 50 ×10⁹/L.'
+                },
+                base_excess_arrival: {
+                    validate: (val) => val === '' || (!isNaN(val) && parseFloat(val) >= -30 && parseFloat(val) <= 20),
+                    message: 'Base excess must be between -30 and 20 mmol/L.'
+                },
+                hb_arrival: {
+                    validate: (val) => val === '' || (!isNaN(val) && parseFloat(val) >= 3 && parseFloat(val) <= 25),
+                    message: 'Hemoglobin must be between 3 and 25 g/dL.'
+                },
+                days_in_hospital: {
+                    validate: (val) => val === '' || (!isNaN(val) && parseFloat(val) >= 0 && parseFloat(val) <= 365),
+                    message: 'Hospital days must be between 0 and 365.'
+                },
+                bw_kg: {
+                    validate: (val) => val === '' || (!isNaN(val) && parseFloat(val) >= 20 && parseFloat(val) <= 300),
+                    message: 'Weight must be between 20 and 300 kg.'
+                }
+            };
+
+            // ----------------------------------------------
+            //  DOM Elements
+            // ----------------------------------------------
+            const form = document.getElementById('patientForm');
+            const submitBtn = document.getElementById('submitBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const resultBox = document.getElementById('resultBox');
+            const resultText = document.getElementById('resultText');
+            const apiStatus = document.getElementById('apiStatus');
+
+            const allInputs = form.querySelectorAll('input, select');
+            
+            // Map field IDs to their error message elements
+            const errorElements = {};
+            document.querySelectorAll('.error-message').forEach(el => {
+                const id = el.id;
+                if (id) {
+                    const fieldId = id.replace('Error', '');
+                    errorElements[fieldId] = el;
+                }
+            });
+
+            // ----------------------------------------------
+            //  Validation Functions
+            // ----------------------------------------------
+            function validateField(fieldId, value) {
+                const validator = validators[fieldId];
+                if (!validator) return true;
+                
+                const isValid = validator.validate(value);
+                const errorEl = errorElements[fieldId];
+                const inputEl = document.getElementById(fieldId);
+                
+                if (errorEl) {
+                    if (!isValid && value !== '') {
+                        errorEl.textContent = validator.message;
+                        if (inputEl) inputEl.classList.add('error');
+                    } else {
+                        errorEl.textContent = '';
+                        if (inputEl) inputEl.classList.remove('error');
+                    }
+                }
+                
+                return isValid;
+            }
+
+            function validateAllFields() {
+                let allValid = true;
+                let hasRequiredAge = false;
+                
+                // Check each field with a validator
+                for (const [fieldId, validator] of Object.entries(validators)) {
+                    const inputEl = document.getElementById(fieldId);
+                    if (!inputEl) continue;
+                    
+                    const value = inputEl.value;
+                    const isValid = validator.validate(value);
+                    
+                    // For age, also check if it's filled
+                    if (fieldId === 'age') {
+                        if (value === '') {
+                            const errorEl = errorElements['age'];
+                            if (errorEl) errorEl.textContent = 'Age is required.';
+                            if (inputEl) inputEl.classList.add('error');
+                            allValid = false;
+                            hasRequiredAge = false;
+                            continue;
+                        }
+                        hasRequiredAge = true;
+                    }
+                    
+                    if (!isValid && value !== '') {
+                        allValid = false;
+                    }
+                }
+                
+                return allValid && hasRequiredAge;
+            }
+
+            // ----------------------------------------------
+            //  Check Form Validity (Real-time)
+            // ----------------------------------------------
+            function checkFormValidity() {
+                const isValid = validateAllFields();
+                submitBtn.disabled = !isValid;
+                return isValid;
+            }
+
+            // ----------------------------------------------
+            //  Event listeners for real-time validation
+            // ----------------------------------------------
+            allInputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    const fieldId = this.id;
+                    if (validators[fieldId]) {
+                        validateField(fieldId, this.value);
+                    }
+                    checkFormValidity();
+                });
+                
+                input.addEventListener('change', function() {
+                    const fieldId = this.id;
+                    if (validators[fieldId]) {
+                        validateField(fieldId, this.value);
+                    }
+                    checkFormValidity();
+                });
+            });
+
+            // ----------------------------------------------
+            //  Get Form Values - Match API format
+            // ----------------------------------------------
+            function getFormValues() {
+                const fields = {
+                    age: document.getElementById('age'),
+                    sofa_points: document.getElementById('sofa_points'),
+                    severe_sepsis: document.getElementById('severe_sepsis'),
+                    temp_ed: document.getElementById('temp_ed'),
+                    lactate_arrival: document.getElementById('lactate_arrival'),
+                    temp_ambulance: document.getElementById('temp_ambulance'),
+                    disease_onset: document.getElementById('disease_onset'),
+                    arrival_time: document.getElementById('arrival_time'),
+                    sbp_ward_48h: document.getElementById('sbp_ward_48h'),
+                    crp_arrival: document.getElementById('crp_arrival'),
+                    inr_arrival: document.getElementById('inr_arrival'),
+                    wbc_72h: document.getElementById('wbc_72h'),
+                    base_excess_arrival: document.getElementById('base_excess_arrival'),
+                    hb_arrival: document.getElementById('hb_arrival'),
+                    days_in_hospital: document.getElementById('days_in_hospital'),
+                    bw_kg: document.getElementById('bw_kg')
+                };
+
+                const payload = {};
+
+                // Process each field
+                for (const [key, element] of Object.entries(fields)) {
+                    if (!element) continue;
+                    
+                    const value = element.value;
+                    if (value && value.trim() !== '') {
+                        // Special handling for severe_sepsis (string)
+                        if (key === 'severe_sepsis') {
+                            payload[key] = value;
+                        } 
+                        // Special handling for datetime fields
+                        else if (key === 'disease_onset' || key === 'arrival_time') {
+                            payload[key] = value;
+                        }
+                        // Numeric fields
+                        else {
+                            const numVal = parseFloat(value);
+                            if (!isNaN(numVal)) {
+                                payload[key] = numVal;
+                            }
+                        }
+                    }
+                }
+
+                return payload;
+            }
+
+            // ----------------------------------------------
+            //  Show API Status
+            // ----------------------------------------------
+            function showApiStatus(message, type = 'info') {
+                apiStatus.className = 'api-status show ' + type;
+                apiStatus.textContent = message;
+            }
+
+            function hideApiStatus() {
+                apiStatus.className = 'api-status';
+                apiStatus.textContent = '';
+            }
+
+            // ----------------------------------------------
+            //  Handle Form Submission
+            // ----------------------------------------------
+            async function handleSubmit() {
+                if (!checkFormValidity()) {
+                    return;
+                }
+
+                const values = getFormValues();
+                
+                // Validate that we have at least age
+                if (!values.age) {
+                    resultBox.classList.add('show');
+                    resultText.className = 'value';
+                    resultText.textContent = '⚠️ Please enter age.';
+                    return;
+                }
+
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="loader"></span> Sending...';
+                resultBox.classList.remove('show');
+                hideApiStatus();
+
+                try {
+                    showApiStatus(`📤 Sending to: ${API_URL}`, 'info');
+
+                    const response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: {
+                            'accept': 'application/json',
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(values)
+                    });
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        throw new Error(`Error ${response.status}: ${errorText || response.statusText}`);
+                    }
+
+                    const data = await response.json();
+                    
+                    showApiStatus(`✅ Response received from server`, 'success');
+
+                    resultBox.classList.add('show');
+
+                    // Process response
+                    if (data.predicted_label) {
+                        const label = data.predicted_label.toLowerCase();
+                        if (label.includes('die') || label.includes('death') || label.includes('0')) {
+                            resultText.className = 'value die';
+                            resultText.textContent = `⚠️ Predicted: Patient may not survive 28 days.`;
+                        } else {
+                            resultText.className = 'value survive';
+                            resultText.textContent = `✅ Predicted: Patient likely to survive 28 days.`;
+                        }
+                    } else if (data.result) {
+                        resultText.className = 'value';
+                        resultText.textContent = data.result;
+                    } else if (data.message) {
+                        resultText.className = 'value';
+                        resultText.textContent = data.message;
+                    } else {
+                        resultText.className = 'value';
+                        resultText.textContent = JSON.stringify(data);
+                    }
+
+                } catch (error) {
+                    showApiStatus(`❌ Error: ${error.message}`, 'error');
+                    
+                    resultBox.classList.add('show');
+                    resultText.className = 'value die';
+                    resultText.textContent = '❌ ' + error.message;
+
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '🚀 Submit & Predict';
+                    setTimeout(checkFormValidity, 100);
+                }
+            }
+
+            // ----------------------------------------------
+            //  Reset Form
+            // ----------------------------------------------
+            function resetForm() {
+                form.reset();
+                resultBox.classList.remove('show');
+                resultText.textContent = '—';
+                resultText.className = 'value';
+                hideApiStatus();
+                
+                // Clear all error messages
+                document.querySelectorAll('.error-message').forEach(el => {
+                    el.textContent = '';
+                });
+                document.querySelectorAll('.error').forEach(el => {
+                    el.classList.remove('error');
+                });
+                
+                checkFormValidity();
+            }
+
+            // ----------------------------------------------
+            //  Event Listeners
+            // ----------------------------------------------
+            submitBtn.addEventListener('click', handleSubmit);
+            resetBtn.addEventListener('click', resetForm);
+
+            form.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (!submitBtn.disabled) {
+                        handleSubmit();
+                    }
+                }
+            });
+
+            // ----------------------------------------------
+            //  Initialization
+            // ----------------------------------------------
+            checkFormValidity();
+
+            console.log('✅ Page ready. Only Age is required with range 0-120.');
+            console.log('📋 All fields have validation ranges based on clinical norms.');
+            console.log('📌 Step values adjusted for better UX.');
+        })();
+    </script>
+</body>
+</html>
