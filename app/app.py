@@ -20,7 +20,6 @@ from fastapi.responses import HTMLResponse
 
 from pydantic import BaseModel, Field
 from typing import Optional
-from datetime import datetime
 from contextlib import asynccontextmanager
 
 # ==========================
@@ -63,88 +62,45 @@ app = FastAPI(
 
 # ==========================
 # Constants required for feature engineering
-# (exact copy from the training script to guarantee identical behavior)
 # ==========================
-
-TRIAGE_MAP = {"Blue": 0, "Green": 1, "Yellow": 2, "Orange": 3, "Red": 4, "Röd": 4}
 
 
 def create_strong_features(df: pd.DataFrame) -> pd.DataFrame:
     """
-    Re-create the same engineered features used during training:
-    time-to-care metrics, lactate/SOFA interactions, shock index,
-    saturation trajectory, age-related risk, sepsis flags, etc.
+    The full training script computes ~25 engineered features (time-to-care
+    deltas, shock index, saturation trajectory, triage score, sepsis flags,
+    qSOFA composite, SOFA interactions, etc.). Model B's GBM feature
+    selection only kept 4 of those as part of its final 15 tree_features:
+
+        - SOFA_points_clean   -> intermediate, feeds age_sofa_interaction
+        - age                 -> tree_feature itself, feeds age_sofa_interaction
+        - age_sofa_interaction -> tree_feature
+        - sat_amb             -> tree_feature (ambulance oxygen saturation)
+
+    Every other engineered feature (delay_hours, lactate/lactate_high,
+    shock_index_ed, triage_score, severe_sepsis_flag, qSOFA_clean,
+    SOFA_squared, ...) gets computed during training but is then dropped
+    before scoring because it never made the tree_features list — and at
+    inference it would need raw inputs (F22 Lactate, F6G HR/min in ED,
+    F7 RETTS triage, disease-onset/arrival timestamps, ...) this API
+    never collects. Computing them here would be dead code: they'd end up
+    as NaN and get silently imputed away regardless, so they're omitted.
+
+    If you ever retrain and Model B's selected features change, re-check
+    this function against the new select_top_features_tree() output.
     """
     df = df.copy()
-
-    onset = pd.to_datetime(df.get("F2 Disease onset"), errors="coerce")
-    arrival = pd.to_datetime(df.get("F5 Arrival time in hospital"), errors="coerce")
-    antibiotic = pd.to_datetime(df.get("F14 Antibiotic given"), errors="coerce")
-
-    df["delay_hours"] = ((arrival - onset).dt.total_seconds() / 3600.0).clip(0, 336)
-    df["arrival_to_antibiotic_hours"] = ((antibiotic - arrival).dt.total_seconds() / 3600.0).clip(-2, 48)
-
-    if "F22 Lactate" in df.columns:
-        lac = pd.to_numeric(df["F22 Lactate"], errors="coerce")
-        df["lactate"] = lac.fillna(lac.median())
-        df["lactate_high"] = (lac > 3.5).astype(int)
 
     if "SOFA points" in df.columns:
         sofa_raw = pd.to_numeric(df["SOFA points"], errors="coerce")
         df["SOFA_points_clean"] = sofa_raw.fillna(sofa_raw.median())
-        if "lactate" in df.columns:
-            df["SOFA_lactate"] = df["SOFA_points_clean"] * df["lactate"]
-
-    hr_ed = pd.to_numeric(df.get("F6G HR/min in ED"), errors="coerce")
-    sbp_ed = pd.to_numeric(df.get("F6A SBP in ED"), errors="coerce")
-    df["shock_index_ed"] = hr_ed / sbp_ed.replace(0, np.nan)
-
-    sbp_amb = pd.to_numeric(df.get("F4A SBP in ambulance"), errors="coerce")
-    df["sbp_drop_ed_vs_amb"] = sbp_amb - sbp_ed
-
-    sat_amb = pd.to_numeric(df.get("F4D Sat% in ambulance"), errors="coerce")
-    sat_ed = pd.to_numeric(df.get("F9C Sat%"), errors="coerce")
-    sat_ward = pd.to_numeric(df.get("F16C Most deviating saturation in the ward during first 48 hours"), errors="coerce")
-
-    df["sat_amb"] = sat_amb
-    df["sat_ed"] = sat_ed
-    df["sat_ward_min"] = sat_ward
-    df["sat_drop_amb_to_ed"] = sat_ed - sat_amb
-    df["sat_drop_ed_to_ward"] = sat_ward - sat_ed
 
     if "Age (yrs)" in df.columns:
-        raw_age = pd.to_numeric(df["Age (yrs)"], errors="coerce")
-        df["age"] = raw_age
-        df["age_risk"] = np.where(raw_age >= 80, 1.0,
-                           np.where(raw_age >= 70, 0.7,
-                           np.where(raw_age >= 60, 0.4, 0.0)))
+        df["age"] = pd.to_numeric(df["Age (yrs)"], errors="coerce")
         if "SOFA_points_clean" in df.columns:
             df["age_sofa_interaction"] = df["age"] * df["SOFA_points_clean"]
 
-    if "qSOFA points" in df.columns:
-        qsofa = pd.to_numeric(df["qSOFA points"], errors="coerce")
-        df["qSOFA_clean"] = qsofa
-        if "SOFA_points_clean" in df.columns:
-            df["global_severity_score"] = df["SOFA_points_clean"] + df["qSOFA_clean"]
-
-    if "F7 RETTS triage" in df.columns:
-        df["triage_score"] = df["F7 RETTS triage"].map(TRIAGE_MAP).fillna(2)
-
-    if "F22 severe sepsis?" in df.columns:
-        df["severe_sepsis_flag"] = (df["F22 severe sepsis?"] == "Yes").astype(int)
-    if "F22E Renal dysfunction?" in df.columns:
-        df["renal_dysfunction_flag"] = (df["F22E Renal dysfunction?"] == "Yes").astype(int)
-    if "F22G RLS?" in df.columns:
-        df["rls_flag"] = (df["F22G RLS?"] == "Yes").astype(int)
-
-    if "SOFA_points_clean" in df.columns:
-        df["SOFA_squared"] = df["SOFA_points_clean"] ** 2
-    if "shock_index_ed" in df.columns:
-        df["shock_index_ed_squared"] = df["shock_index_ed"] ** 2
-
-    if "SOFA points" in df.columns and "F4A SBP in ambulance" in df.columns:
-        sbp_amb2 = pd.to_numeric(df["F4A SBP in ambulance"], errors="coerce")
-        df["SOFA_hypotension"] = ((sbp_amb2 < 90).astype(int)) * df["SOFA_points_clean"]
+    df["sat_amb"] = pd.to_numeric(df.get("F4D Sat% in ambulance"), errors="coerce")
 
     return df
 
@@ -170,36 +126,27 @@ def transform_with_fitted_pipeline(X_raw, numeric_cols, available_cat_cols, num_
     return X_num
 
 
-# Every raw column referenced inside create_strong_features must exist
-# in the input dataframe (even if NaN) so the function does not error out.
+# RAW_TEMPLATE lists exactly the raw columns Model B's tree_features
+# depend on (directly, or via create_strong_features above). Nothing
+# else needs to be collected from the user or placeholder-filled here —
+# any other column the fitted pipeline expects (numeric_cols /
+# available_cat_cols) is auto-filled as NaN/None further down in
+# build_feature_vector() and then imputed with its training median /
+# most-frequent value, exactly as if it had been collected and left blank.
 RAW_TEMPLATE = {
-    "F2 Disease onset": pd.NaT,
-    "F5 Arrival time in hospital": pd.NaT,
-    "F14 Antibiotic given": pd.NaT,
-    "F22 Lactate": np.nan,
-    "SOFA points": np.nan,
-    "F6G HR/min in ED": np.nan,
-    "F6A SBP in ED": np.nan,
-    "F4A SBP in ambulance": np.nan,
-    "F4D Sat% in ambulance": np.nan,
-    "F9C Sat%": np.nan,
-    "F16C Most deviating saturation in the ward during first 48 hours": np.nan,
     "Age (yrs)": np.nan,
-    "qSOFA points": np.nan,
-    "F7 RETTS triage": None,
+    "SOFA points": np.nan,
     "F22 severe sepsis?": None,
-    "F22E Renal dysfunction?": None,
-    "F22G RLS?": None,
-    # Features used directly (without further engineering) by Model B
     "F6H Temp in ED": np.nan,
     "F19I Venous lactate on arrival": np.nan,
-    "F4H Temp in ambulance": np.nan,
     "F16A Most deviating systolic blood pressure in the ward during first 48 hours": np.nan,
     "F19D CRP on arrival": np.nan,
-    "F19G INR on arrival": np.nan,
-    "F20B Most deviating wbc during the first 72 hours": np.nan,
     "F19H Base excess on arival": np.nan,
     "F19A Hb on arrival": np.nan,
+    "F19C Platelets on arrival": np.nan,
+    "B-NEUTROphils on arrival": np.nan,
+    "F4D Sat% in ambulance": np.nan,
+    "BMI": np.nan,
     "F30 Days in hospital": np.nan,
     "F18A BW Kg": np.nan,
 }
@@ -210,22 +157,30 @@ RAW_TEMPLATE = {
 # ==========================
 
 class PatientInput(BaseModel):
-    age: float = Field(..., description="Patient age in years (Age (yrs))")
-    sofa_points: Optional[float] = Field(None, description="SOFA score")
+    """
+    Only the raw fields that actually feed one of Model B's 15
+    tree-selected features (or the engineered features derived from them)
+    are collected here. See select_top_features_tree() output in the
+    training notebook for the exact list.
+    """
+
+    age: float = Field(..., description="Patient age in years — Age (yrs)")
+    sofa_points: Optional[float] = Field(None, description="SOFA score — SOFA points")
     severe_sepsis: Optional[str] = Field(
-        None, description="Is this severe sepsis? 'Yes' or 'No'"
+        None, description="Is this severe sepsis? 'Yes' or 'No' — F22 severe sepsis?"
     )
     temp_ed: Optional[float] = Field(None, description="Body temperature in ED (°C) — F6H Temp in ED")
-    lactate_arrival: Optional[float] = Field(None, description="Venous lactate on arrival — F19I")
-    temp_ambulance: Optional[float] = Field(None, description="Body temperature in ambulance — F4H")
-    disease_onset: Optional[datetime] = Field(None, description="Disease onset time — F2")
-    arrival_time: Optional[datetime] = Field(None, description="Hospital arrival time — F5")
-    sbp_ward_48h: Optional[float] = Field(None, description="Most deviating SBP in the ward during first 48h — F16A")
-    crp_arrival: Optional[float] = Field(None, description="CRP on arrival — F19D")
-    inr_arrival: Optional[float] = Field(None, description="INR on arrival — F19G")
-    wbc_72h: Optional[float] = Field(None, description="Most deviating WBC during first 72h — F20B")
+    lactate_arrival: Optional[float] = Field(None, description="Venous lactate on arrival (mmol/L) — F19I")
+    sbp_ward_48h: Optional[float] = Field(
+        None, description="Most deviating systolic BP in the ward during first 48h (mmHg) — F16A"
+    )
+    crp_arrival: Optional[float] = Field(None, description="CRP on arrival (mg/L) — F19D")
     base_excess_arrival: Optional[float] = Field(None, description="Base excess on arrival — F19H")
-    hb_arrival: Optional[float] = Field(None, description="Hemoglobin on arrival — F19A")
+    hb_arrival: Optional[float] = Field(None, description="Hemoglobin on arrival (g/L) — F19A")
+    platelets_arrival: Optional[float] = Field(None, description="Platelet count on arrival — F19C")
+    neutrophils_arrival: Optional[float] = Field(None, description="B-Neutrophils on arrival — B-NEUTROphils on arrival")
+    sat_ambulance: Optional[float] = Field(None, description="Oxygen saturation (%) in ambulance — F4D Sat% in ambulance")
+    bmi: Optional[float] = Field(None, description="Body Mass Index — BMI")
     days_in_hospital: Optional[float] = Field(
         None,
         description=(
@@ -256,15 +211,14 @@ def build_feature_vector(payload: PatientInput) -> pd.DataFrame:
     raw["F22 severe sepsis?"] = payload.severe_sepsis
     raw["F6H Temp in ED"] = payload.temp_ed
     raw["F19I Venous lactate on arrival"] = payload.lactate_arrival
-    raw["F4H Temp in ambulance"] = payload.temp_ambulance
-    raw["F2 Disease onset"] = payload.disease_onset
-    raw["F5 Arrival time in hospital"] = payload.arrival_time
     raw["F16A Most deviating systolic blood pressure in the ward during first 48 hours"] = payload.sbp_ward_48h
     raw["F19D CRP on arrival"] = payload.crp_arrival
-    raw["F19G INR on arrival"] = payload.inr_arrival
-    raw["F20B Most deviating wbc during the first 72 hours"] = payload.wbc_72h
     raw["F19H Base excess on arival"] = payload.base_excess_arrival
     raw["F19A Hb on arrival"] = payload.hb_arrival
+    raw["F19C Platelets on arrival"] = payload.platelets_arrival
+    raw["B-NEUTROphils on arrival"] = payload.neutrophils_arrival
+    raw["F4D Sat% in ambulance"] = payload.sat_ambulance
+    raw["BMI"] = payload.bmi
     raw["F30 Days in hospital"] = payload.days_in_hospital
     raw["F18A BW Kg"] = payload.bw_kg
 
